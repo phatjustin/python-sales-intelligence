@@ -1,0 +1,53 @@
+name: Quality
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: sales
+          POSTGRES_PASSWORD: sales
+          POSTGRES_DB: sales_test
+        ports: ["15432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U sales -d sales_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["16379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      UV_PYTHON: "3.14"
+      TEST_DATABASE_URL: postgresql+asyncpg://sales:sales@localhost:15432/sales_test
+      TEST_REDIS_URL: redis://localhost:16379/15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.7"
+          enable-cache: true
+      - run: uv sync --frozen --all-groups
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pyright
+      - run: uv run pytest --cov=sales_intelligence --cov-report=term-missing
+      - name: Build and start Compose
+        run: docker compose up --build -d --wait --wait-timeout 180
+      - name: Compose smoke test
+        run: |
+          docker compose exec -T api python -m sales_intelligence.seed
+          uv run python scripts/smoke.py
+      - name: Compose diagnostics
+        if: failure()
+        run: docker compose logs --no-color --tail=100
+      - name: Stop Compose
+        if: always()
+        run: docker compose down

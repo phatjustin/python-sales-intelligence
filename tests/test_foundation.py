@@ -1,0 +1,41 @@
+import pytest
+from pydantic import ValidationError
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+
+from sales_intelligence.config import Settings
+from sales_intelligence.models.entities import Account, Activity, Contact, Opportunity
+from sales_intelligence.seed import seed
+
+
+async def test_seed_is_idempotent(sessions):
+    async with sessions() as session, session.begin():
+        await seed(session)
+    async with sessions() as session, session.begin():
+        await seed(session)
+        for model, expected in [
+            (Account, 120),
+            (Contact, 120),
+            (Opportunity, 120),
+            (Activity, 480),
+        ]:
+            assert await session.scalar(select(func.count()).select_from(model)) == expected
+
+
+async def test_database_constraints(sessions):
+    async with sessions() as session, session.begin():
+        session.add(
+            Account(name="Demo", domain="demo.example", industry="Software", employee_count=0)
+        )
+        with pytest.raises(IntegrityError):
+            await session.flush()
+
+
+def test_production_requires_key():
+    with pytest.raises(ValidationError):
+        Settings(environment="production", api_key=None)
+
+
+def test_openai_requires_key():
+    with pytest.raises(ValidationError):
+        Settings(ai_provider="openai", openai_api_key=None)

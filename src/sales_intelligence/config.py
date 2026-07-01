@@ -1,0 +1,33 @@
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import SecretStr, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    environment: Literal["development", "test", "production"] = "development"
+    database_url: str = "postgresql+asyncpg://sales:sales@localhost:5432/sales"
+    redis_url: str = "redis://localhost:6379/0"
+    api_key: SecretStr | None = None
+    cors_origins: list[str] = ["http://localhost:3000"]
+    ai_provider: Literal["mock", "openai"] = "mock"
+    openai_api_key: SecretStr | None = None
+    openai_model: str = "gpt-4.1-mini"
+    otel_exporter_otlp_endpoint: str | None = None
+    log_level: str = "INFO"
+
+    @model_validator(mode="after")
+    def validate_secrets(self) -> Settings:
+        if self.environment == "production" and not self.api_key:
+            raise ValueError("API_KEY is required in production")
+        if self.ai_provider == "openai" and not self.openai_api_key:
+            raise ValueError("OPENAI_API_KEY is required for the openai provider")
+        return self
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

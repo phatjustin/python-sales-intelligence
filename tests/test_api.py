@@ -1,0 +1,122 @@
+from datetime import UTC, datetime
+from uuid import uuid4
+
+
+async def create_records(client):
+    account = (
+        await client.post(
+            "/api/v1/accounts",
+            json={
+                "name": "Synthetic Foundry",
+                "domain": "foundry.example",
+                "industry": "Software",
+                "employee_count": 240,
+            },
+        )
+    ).json()
+    opportunity = (
+        await client.post(
+            "/api/v1/opportunities",
+            json={
+                "account_id": account["id"],
+                "name": "Annual analytics",
+                "value": "12345.67",
+                "owner": "avery@sales.example",
+            },
+        )
+    ).json()
+    return account, opportunity
+
+
+async def test_crud_history_and_analytics(client):
+    account, opportunity = await create_records(client)
+    oid = opportunity["id"]
+    assert opportunity["value"] == "12345.67"
+    contact = await client.post(
+        "/api/v1/contacts",
+        json={
+            "account_id": account["id"],
+            "name": "Avery Demo",
+            "email": "avery@foundry.example",
+            "title": "VP Sales",
+        },
+    )
+    assert contact.status_code == 201
+    assert (
+        await client.patch(f"/api/v1/contacts/{contact.json()['id']}", json={"title": "CFO"})
+    ).json()["title"] == "CFO"
+    updated = await client.patch(f"/api/v1/opportunities/{oid}", json={"stage": "proposal"})
+    assert updated.json()["stage"] == "proposal"
+    history = (await client.get(f"/api/v1/opportunities/{oid}/activities")).json()
+    assert history["total"] == 2
+    assert "proposal" in history["items"][1]["body"]
+    pipeline = (await client.get("/api/v1/analytics/pipeline")).json()
+    assert pipeline["open_value"] == "12345.67"
+    assert (await client.get(f"/api/v1/analytics/opportunities/{oid}/activity")).json()[
+        "total"
+    ] == 2
+    assert (await client.delete(f"/api/v1/accounts/{account['id']}")).status_code == 409
+    assert (await client.delete(f"/api/v1/opportunities/{oid}")).status_code == 204
+    assert (await client.delete(f"/api/v1/contacts/{contact.json()['id']}")).status_code == 204
+    assert (await client.delete(f"/api/v1/accounts/{account['id']}")).status_code == 204
+
+
+async def test_validation_pagination_conflicts(client):
+    account, opportunity = await create_records(client)
+    assert (await client.get("/api/v1/accounts?limit=0")).status_code == 422
+    assert (await client.get("/api/v1/accounts?limit=1&offset=1")).json()["items"] == []
+    assert (await client.get(f"/api/v1/accounts/{uuid4()}")).status_code == 404
+    assert (
+        await client.patch(f"/api/v1/accounts/{account['id']}", json={"name": None})
+    ).status_code == 422
+    assert (
+        await client.post(
+            "/api/v1/accounts",
+            json={
+                "name": "Duplicate",
+                "domain": "foundry.example",
+                "industry": "Software",
+                "employee_count": 1,
+            },
+        )
+    ).status_code == 409
+    assert (
+        await client.patch(f"/api/v1/opportunities/{opportunity['id']}", json={"value": "-1"})
+    ).status_code == 422
+    assert (
+        await client.get("/api/v1/analytics/engagement?start=2026-11-10&end=2026-01-01")
+    ).status_code == 422
+
+
+async def test_activity_ingest_idempotency_and_atomicity(client):
+    _, opportunity = await create_records(client)
+    event = {
+        "opportunity_id": opportunity["id"],
+        "kind": "email",
+        "subject": "Budget",
+        "body": "Synthetic buyer confirmed budget",
+        "external_id": "email-1",
+        "occurred_at": datetime.now(UTC).isoformat(),
+    }
+    first = await client.post("/api/v1/activities/ingest", json={"activities": [event]})
+    assert first.status_code == 200
+    second = await client.post("/api/v1/activities/ingest", json={"activities": [event]})
+    assert first.json() == second.json()
+    conflict = await client.post(
+        "/api/v1/activities/ingest",
+        json={"activities": [{**event, "external_id": "email-2"}, {**event, "body": "Different"}]},
+    )
+    assert conflict.status_code == 409
+    summary = await client.get(f"/api/v1/analytics/opportunities/{opportunity['id']}/activity")
+    assert summary.json()["total"] == 2  # creation + one email; batch rolled back
+    day = datetime.now(UTC).date().isoformat()
+    trends = await client.get(f"/api/v1/analytics/engagement?start={day}&end={day}")
+    assert any(point["kind"] == "email" and point["count"] == 1 for point in trends.json())
+
+
+async def test_health_and_openapi(client):
+    assert (await client.get("/")).json()["docs"] == "/docs"
+    assert (await client.get("/health")).json() == {"status": "ok"}
+    response = await client.get("/openapi.json")
+    assert "/api/v1/opportunities" in response.json()["paths"]
+    assert "X-Request-ID" in response.headers
