@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time
 from decimal import Decimal
 from uuid import UUID
 
@@ -34,7 +34,7 @@ async def pipeline(session: AsyncSession) -> PipelineRead:
 
 async def engagement(session: AsyncSession, start: date, end: date) -> list[EngagementPoint]:
     start_at = datetime.combine(start, time.min, UTC)
-    end_at = datetime.combine(end + timedelta(days=1), time.min, UTC)
+    end_at = datetime.combine(end, time.max, UTC)
     # PostgreSQL's UTC session timezone is set by deployment; date aggregation is explicit.
     if session.bind is not None and session.bind.dialect.name == "postgresql":
         day = cast(func.timezone("UTC", Activity.occurred_at), Date)
@@ -43,7 +43,7 @@ async def engagement(session: AsyncSession, start: date, end: date) -> list[Enga
     rows = (
         await session.execute(
             select(day, Activity.kind, func.count())
-            .where(Activity.occurred_at >= start_at, Activity.occurred_at < end_at)
+            .where(Activity.occurred_at.between(start_at, end_at))
             .group_by(day, Activity.kind)
             .order_by(day, Activity.kind)
         )

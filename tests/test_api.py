@@ -114,6 +114,30 @@ async def test_activity_ingest_idempotency_and_atomicity(client):
     assert any(point["kind"] == "email" and point["count"] == 1 for point in trends.json())
 
 
+async def test_engagement_includes_last_microsecond_of_latest_date(client):
+    _, opportunity = await create_records(client)
+    result = await client.post(
+        "/api/v1/activities/ingest",
+        json={
+            "activities": [
+                {
+                    "opportunity_id": opportunity["id"],
+                    "kind": "email",
+                    "subject": "Budget",
+                    "external_id": "email-max-date",
+                    "occurred_at": "9999-12-31T23:59:59.999999Z",
+                }
+            ]
+        },
+    )
+    assert result.status_code == 200
+    response = await client.get(
+        "/api/v1/analytics/engagement", params={"start": "9999-12-31", "end": "9999-12-31"}
+    )
+    assert response.status_code == 200
+    assert response.json() == [{"day": "9999-12-31", "kind": "email", "count": 1}]
+
+
 async def test_health_and_openapi(client):
     assert (await client.get("/")).json()["docs"] == "/docs"
     assert (await client.get("/health")).json() == {"status": "ok"}
