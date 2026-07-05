@@ -9,6 +9,7 @@ from sqlalchemy.exc import OperationalError
 
 from sales_intelligence.models.entities import Account, Job, utcnow
 from sales_intelligence.repositories.jobs import dispatchable
+from sales_intelligence.services import csv_processing
 from sales_intelligence.services.jobs import MAX_ATTEMPTS, claim, execute, submit
 
 CSV = "name,domain,industry,employee_count\nDemo Foundry,foundry.example,Manufacturing,250\n"
@@ -101,6 +102,20 @@ async def test_export_escapes_spreadsheet_formulas(sessions):
         assert job.status == "succeeded"
         assert "' =HYPERLINK(1)" in job.output
         assert job.result == {"processed_rows": 1}
+
+
+async def test_export_counts_unicode_output_in_bytes(sessions, monkeypatch):
+    async with sessions() as session, session.begin():
+        session.add(Account(name="Café", domain="cafe.example", industry="Food", employee_count=20))
+        await session.flush()
+        output, _ = await csv_processing.export_csv(session, "accounts")
+        monkeypatch.setattr(csv_processing, "MAX_EXPORT_BYTES", len(output.encode("utf-8")))
+        accepted, _ = await csv_processing.export_csv(session, "accounts")
+        assert accepted == output
+
+        monkeypatch.setattr(csv_processing, "MAX_EXPORT_BYTES", len(output))
+        with pytest.raises(csv_processing.CSVError, match="Export exceeds 10 MB"):
+            await csv_processing.export_csv(session, "accounts")
 
 
 async def test_job_http_idempotency_and_download(client, sessions):

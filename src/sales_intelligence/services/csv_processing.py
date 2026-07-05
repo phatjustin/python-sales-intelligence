@@ -30,6 +30,7 @@ MODELS: dict[str, type[Entity]] = {
     "activities": Activity,
 }
 MAX_ROWS = 10_000
+MAX_EXPORT_BYTES = 10_000_000
 
 
 class CSVError(ValueError):
@@ -85,12 +86,15 @@ async def export_csv(session: AsyncSession, resource: str) -> tuple[str, dict[st
     rows = list(await session.scalars(select(model).order_by(model.id).limit(MAX_ROWS + 1)))
     if len(rows) > MAX_ROWS:
         raise CSVError(f"Export exceeds {MAX_ROWS} rows; narrow the dataset first")
-    output = io.StringIO(newline="")
-    fields = ["id", *schema.model_fields.keys(), "created_at", "updated_at"]
-    writer = csv.writer(output)
-    writer.writerow(fields)
-    for row in rows:
-        writer.writerow([safe_cell(getattr(row, field)) for field in fields])
-        if output.tell() > 10_000_000:
-            raise CSVError("Export exceeds 10 MB")
-    return output.getvalue(), {"processed_rows": len(rows)}
+    with (
+        io.BytesIO() as output,
+        io.TextIOWrapper(output, encoding="utf-8", newline="", write_through=True) as stream,
+    ):
+        fields = ["id", *schema.model_fields.keys(), "created_at", "updated_at"]
+        writer = csv.writer(stream)
+        writer.writerow(fields)
+        for row in rows:
+            writer.writerow([safe_cell(getattr(row, field)) for field in fields])
+            if output.tell() > MAX_EXPORT_BYTES:
+                raise CSVError("Export exceeds 10 MB")
+        return output.getvalue().decode("utf-8"), {"processed_rows": len(rows)}
