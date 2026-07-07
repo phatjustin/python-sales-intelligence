@@ -44,6 +44,7 @@ async def job_status(job_id: UUID, session: Session):
 @router.get(
     "/jobs/{job_id}/download",
     tags=["jobs"],
+    response_class=Response,
     responses={200: {"content": {"text/csv": {"schema": {"type": "string"}}}}},
 )
 async def job_download(job_id: UUID, session: Session):

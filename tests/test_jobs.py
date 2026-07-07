@@ -151,6 +151,9 @@ async def test_job_http_idempotency_and_download(client, sessions):
     assert download.status_code == 200
     assert "Demo Foundry" in download.text
     assert download.headers["content-type"].startswith("text/csv")
+    schema = (await client.get("/openapi.json")).json()
+    responses = schema["paths"]["/api/v1/jobs/{job_id}/download"]["get"]["responses"]
+    assert responses["200"]["content"] == {"text/csv": {"schema": {"type": "string"}}}
 
 
 async def test_worker_task_calls_async_processor():
