@@ -10,6 +10,9 @@ async def test_api_key_gate(client, monkeypatch):
     assert (await client.get("/api/v1/accounts")).status_code == 401
     assert (await client.get("/api/v1/accounts", headers={"X-API-Key": "wrong"})).status_code == 401
     assert (
+        await client.get("/api/v1/accounts", headers={b"X-API-Key": b"wrong-\xe9"})
+    ).status_code == 401
+    assert (
         await client.get("/api/v1/accounts", headers={"X-API-Key": "local-test-only"})
     ).status_code == 200
     assert (await client.get("/health")).status_code == 200
