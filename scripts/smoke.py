@@ -1,5 +1,7 @@
 """Smoke check a running Compose stack, including actual Celery import/export dispatch."""
 
+import csv
+import io
 import os
 import time
 from uuid import uuid4
@@ -36,7 +38,8 @@ def main() -> None:
         recommendation.raise_for_status()
         assert recommendation.json()["action"]
         unique = uuid4().hex
-        csv_data = f"name,domain,industry,employee_count\nSmoke Demo,{unique}.example,Software,30\n"
+        domain = f"{unique}.example"
+        csv_data = f"name,domain,industry,employee_count\nSmoke Demo,{domain},Software,30\n"
         payload = {"resource": "accounts", "csv_data": csv_data}
         imported = client.post(
             "/api/v1/jobs/imports",
@@ -60,12 +63,10 @@ def main() -> None:
         wait_for_job(client, exported.json()["id"])
         download = client.get(f"/api/v1/jobs/{exported.json()['id']}/download")
         download.raise_for_status()
-        assert f"{unique}.example" in download.text
-        # Keep repeated smoke runs from adding accounts permanently.
-        page = client.get("/api/v1/accounts?limit=100&offset=100").json()
-        for account in page["items"]:
-            if account["domain"] == f"{unique}.example":
-                assert client.delete(f"/api/v1/accounts/{account['id']}").status_code == 204
+        records = csv.DictReader(io.StringIO(download.text, newline=""))
+        account = next((row for row in records if row["domain"] == domain), None)
+        assert account is not None, "Export did not include the imported smoke account"
+        assert client.delete(f"/api/v1/accounts/{account['id']}").status_code == 204
         print("Compose smoke passed: health, readiness, seed, AI, Celery import/export and replay.")
 
 
