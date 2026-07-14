@@ -1,5 +1,4 @@
 import json
-from datetime import UTC
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel
@@ -88,13 +87,6 @@ async def ingest(session: AsyncSession, data: ActivityCreate) -> Activity:
     if existing:
         old = ActivityCreate.model_validate(existing).model_dump()
         new = data.model_dump()
-        # SQLite's test driver strips timezone metadata; PostgreSQL stores timestamptz.
-        old["occurred_at"] = (
-            existing.occurred_at.replace(tzinfo=UTC)
-            if (existing.occurred_at.tzinfo is None)
-            else existing.occurred_at.astimezone(UTC)
-        )
-        new["occurred_at"] = data.occurred_at.astimezone(UTC)
         if old != new:
             raise DomainError(409, "idempotency_conflict", "External ID has different content")
         return existing
