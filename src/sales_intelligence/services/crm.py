@@ -2,10 +2,10 @@ import json
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from sales_intelligence.models.entities import Account, Activity, Entity, Opportunity
+from sales_intelligence.models.entities import Account, Activity, Entity, Opportunity, utcnow
 from sales_intelligence.repositories.crm import Repository
 from sales_intelligence.schemas.domain import ActivityCreate
 from sales_intelligence.services.errors import DomainError, not_found
@@ -56,15 +56,11 @@ class CRMService[T: Entity]:
         entity = await self.require(entity_id, lock=True)
         if isinstance(entity, Opportunity):
             # History is owned by its opportunity; account/contact references are restrictive.
-            from sqlalchemy import delete
-
             await self.session.execute(delete(Activity).where(Activity.opportunity_id == entity.id))
         await self.session.delete(entity)
         await self.session.flush()
 
     async def _history(self, opportunity_id: UUID, subject: str, detail: dict[str, object]) -> None:
-        from sales_intelligence.models.entities import utcnow
-
         self.session.add(
             Activity(
                 opportunity_id=opportunity_id,
