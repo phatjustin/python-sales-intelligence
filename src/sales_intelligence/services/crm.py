@@ -37,6 +37,7 @@ class CRMService[T: Entity]:
         changes = data.model_dump(exclude_unset=True)
         if any(value is None and key != "expected_close_date" for key, value in changes.items()):
             raise DomainError(422, "null_not_allowed", "Only expected_close_date can be null")
+        changes = {key: value for key, value in changes.items() if getattr(entity, key) != value}
         before = {key: str(getattr(entity, key)) for key in changes}
         for key, value in changes.items():
             setattr(entity, key, value)
