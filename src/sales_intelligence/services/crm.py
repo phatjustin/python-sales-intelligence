@@ -81,12 +81,14 @@ async def ingest(session: AsyncSession, data: ActivityCreate) -> Activity:
     existing = await session.scalar(
         select(Activity).where(Activity.external_id == data.external_id)
     )
-    if existing:
-        old = ActivityCreate.model_validate(existing).model_dump()
-        new = data.model_dump()
-        if old != new:
-            raise DomainError(409, "idempotency_conflict", "External ID has different content")
-        return existing
+    if existing is not None:
+        return check_activity_replay(existing, data)
     if await session.get(Opportunity, data.opportunity_id) is None:
         raise not_found("opportunity")
     return await Repository(session, Activity).add(data.model_dump())
+
+
+def check_activity_replay(existing: Activity, data: ActivityCreate) -> Activity:
+    if ActivityCreate.model_validate(existing) != data:
+        raise DomainError(409, "idempotency_conflict", "External ID has different content")
+    return existing
