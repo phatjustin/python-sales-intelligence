@@ -3,6 +3,8 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel
 from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert as postgres_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sales_intelligence.models.entities import Account, Activity, Entity, Opportunity, utcnow
@@ -78,14 +80,26 @@ class CRMService[T: Entity]:
 async def ingest(session: AsyncSession, data: ActivityCreate) -> Activity:
     if data.external_id.startswith("internal:"):
         raise DomainError(422, "reserved_source", "The internal: external ID prefix is reserved")
-    existing = await session.scalar(
-        select(Activity).where(Activity.external_id == data.external_id)
-    )
+    lookup = select(Activity).where(Activity.external_id == data.external_id)
+    existing = await session.scalar(lookup)
     if existing is not None:
         return check_activity_replay(existing, data)
     if await session.get(Opportunity, data.opportunity_id) is None:
         raise not_found("opportunity")
-    return await Repository(session, Activity).add(data.model_dump())
+    dialect = session.get_bind().dialect.name
+    if dialect == "postgresql":
+        statement = postgres_insert(Activity).values(**data.model_dump())
+    elif dialect == "sqlite":
+        statement = sqlite_insert(Activity).values(**data.model_dump())
+    else:
+        return await Repository(session, Activity).add(data.model_dump())
+    inserted = await session.scalar(
+        statement.on_conflict_do_nothing(index_elements=[Activity.external_id]).returning(Activity)
+    )
+    if inserted is not None:
+        return inserted
+    existing = (await session.scalars(lookup)).one()
+    return check_activity_replay(existing, data)
 
 
 def check_activity_replay(existing: Activity, data: ActivityCreate) -> Activity:
