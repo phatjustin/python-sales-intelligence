@@ -1,5 +1,6 @@
 import asyncio
 import time
+from collections import deque
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from uuid import UUID, uuid4
@@ -40,7 +41,7 @@ class BodyLimit:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        chunks: list[Message] = []
+        chunks: deque[Message] = deque()
         size = 0
         while True:
             message = await receive()
@@ -58,7 +59,7 @@ class BodyLimit:
                 break
 
         async def replay() -> Message:
-            return chunks.pop(0) if chunks else await receive()
+            return chunks.popleft() if chunks else await receive()
 
         await self.app(scope, replay, send)
 
