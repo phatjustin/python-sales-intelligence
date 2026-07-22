@@ -45,6 +45,8 @@ class BodyLimit:
         size = 0
         while True:
             message = await receive()
+            if message["type"] == "http.disconnect":
+                return
             size += len(message.get("body", b""))
             if size > 2_000_000:
                 await JSONResponse(
