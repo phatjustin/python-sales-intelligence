@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from redis.asyncio import Redis
+from redis.exceptions import RedisError
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -187,11 +188,7 @@ def create_app() -> FastAPI:
                         raise DomainError(503, "not_ready", "Database migration is required")
                 async with Redis.from_url(get_settings().redis_url) as redis:
                     await redis.execute_command("PING")
-        except SQLAlchemyError, OSError, TimeoutError:
-            raise DomainError(503, "not_ready", "Database or broker unavailable") from None
-        except Exception as exc:
-            if isinstance(exc, DomainError):
-                raise
+        except SQLAlchemyError, OSError, TimeoutError, RedisError:
             raise DomainError(503, "not_ready", "Database or broker unavailable") from None
         return {"status": "ready"}
 
