@@ -30,6 +30,7 @@ from sales_intelligence.schemas.domain import ErrorRead
 from sales_intelligence.services.errors import DomainError
 
 logger = structlog.get_logger()
+MAX_REQUEST_BYTES = 2_000_000
 
 
 class BodyLimit:
@@ -49,7 +50,7 @@ class BodyLimit:
             if message["type"] == "http.disconnect":
                 return
             size += len(message.get("body", b""))
-            if size > 2_000_000:
+            if size > MAX_REQUEST_BYTES:
                 await JSONResponse(
                     status_code=413,
                     content={
