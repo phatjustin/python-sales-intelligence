@@ -1,5 +1,5 @@
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Protocol
 from uuid import UUID
 
@@ -114,7 +114,7 @@ async def recommend(
     context: dict[str, object] = {
         "stage": opportunity.stage,
         "value_usd": str(opportunity.value),
-        "stale": last is None or (now - last).total_seconds() >= 7 * 86400,
+        "stale": last is None or now - last >= timedelta(days=7),
         "activities": [
             {
                 "kind": a.kind,
