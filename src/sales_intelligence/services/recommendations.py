@@ -93,15 +93,15 @@ async def recommend(
     session: AsyncSession, opportunity_id: UUID, provider: AIProvider, now: datetime | None = None
 ) -> RecommendationRead:
     opportunity = await CRMService(session, Opportunity).require(opportunity_id)
+    now = now or utcnow()
     rows = list(
         await session.scalars(
             select(Activity)
-            .where(Activity.opportunity_id == opportunity_id)
+            .where(Activity.opportunity_id == opportunity_id, Activity.occurred_at <= now)
             .order_by(Activity.occurred_at.desc(), Activity.id.desc())
             .limit(50)
         )
     )
-    now = now or utcnow()
     # Compute engagement over the full history, even when many newer CRM events fill
     # the bounded LLM context. Future events do not count as completed engagement.
     last = await session.scalar(
