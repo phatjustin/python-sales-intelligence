@@ -1,6 +1,6 @@
 import json
 from datetime import datetime, timedelta
-from typing import Protocol
+from typing import Literal, Protocol
 from uuid import UUID
 
 from openai import APIError, AsyncOpenAI
@@ -16,10 +16,15 @@ from sales_intelligence.services.errors import DomainError
 
 
 class AIProvider(Protocol):
+    @property
+    def name(self) -> Literal["mock", "openai"]: ...
+
     async def recommend(self, context: dict[str, object]) -> Recommendation: ...
 
 
 class MockProvider:
+    name: Literal["mock"] = "mock"
+
     async def recommend(self, context: dict[str, object]) -> Recommendation:
         stage = context["stage"]
         if stage in {"won", "lost"}:
@@ -48,6 +53,8 @@ class MockProvider:
 
 
 class OpenAIProvider:
+    name: Literal["openai"] = "openai"
+
     def __init__(self, settings: Settings):
         self.settings = settings
 
@@ -130,6 +137,6 @@ async def recommend(
         **result.model_dump(),
         opportunity_id=opportunity_id,
         generated_at=now,
-        provider=get_settings().ai_provider,
+        provider=provider.name,
         history_count=len(rows),
     )
