@@ -14,6 +14,9 @@ from sales_intelligence.schemas.domain import Recommendation, RecommendationRead
 from sales_intelligence.services.crm import CRMService
 from sales_intelligence.services.errors import DomainError
 
+MAX_HISTORY_ACTIVITIES = 50
+MAX_ACTIVITY_BODY_CHARS = 1000
+
 
 class AIProvider(Protocol):
     @property
@@ -106,7 +109,7 @@ async def recommend(
             select(Activity)
             .where(Activity.opportunity_id == opportunity_id, Activity.occurred_at <= now)
             .order_by(Activity.occurred_at.desc(), Activity.id.desc())
-            .limit(50)
+            .limit(MAX_HISTORY_ACTIVITIES)
         )
     )
     # Compute engagement over the full history, even when many newer CRM events fill
@@ -126,7 +129,7 @@ async def recommend(
             {
                 "kind": a.kind,
                 "subject": a.subject,
-                "body": a.body[:1000],
+                "body": a.body[:MAX_ACTIVITY_BODY_CHARS],
                 "occurred_at": a.occurred_at.isoformat(),
             }
             for a in rows
