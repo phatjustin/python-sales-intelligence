@@ -42,10 +42,12 @@ async def import_csv(session: AsyncSession, resource: str, payload: str) -> dict
     try:
         reader = csv.DictReader(io.StringIO(payload.lstrip("\ufeff")), strict=True)
         headers = reader.fieldnames
+        required = {name for name, field in schema.model_fields.items() if field.is_required()}
         if (
             not headers
             or len(headers) != len(set(headers))
             or set(headers) - schema.model_fields.keys()
+            or not required.issubset(headers)
         ):
             raise CSVError("CSV has missing, duplicate, or unknown column names")
         count = 0
