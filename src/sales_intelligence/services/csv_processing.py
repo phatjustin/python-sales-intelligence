@@ -40,7 +40,9 @@ class CSVError(ValueError):
 async def import_csv(session: AsyncSession, resource: str, payload: str) -> dict[str, object]:
     schema, model = SCHEMAS[resource], MODELS[resource]
     try:
-        reader = csv.DictReader(io.StringIO(payload.lstrip("\ufeff")), strict=True)
+        reader = csv.DictReader(
+            io.StringIO(payload.removeprefix("\ufeff"), newline=""), strict=True
+        )
         headers = reader.fieldnames
         required = {name for name, field in schema.model_fields.items() if field.is_required()}
         if (
