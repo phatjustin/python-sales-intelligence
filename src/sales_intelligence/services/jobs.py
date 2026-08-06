@@ -45,9 +45,10 @@ async def submit(
 
 
 async def claim(sessions: async_sessionmaker[AsyncSession], job_id: UUID) -> UUID | None:
-    now, token = utcnow(), uuid4()
+    token = uuid4()
     async with sessions() as session, session.begin():
         job = await locked_job(session, job_id)
+        now = utcnow()
         if job is None or job.status in {"succeeded", "failed"}:
             return None
         if job.status == "running" and job.lease_until and job.lease_until > now:
