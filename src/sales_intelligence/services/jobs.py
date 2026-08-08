@@ -58,6 +58,7 @@ async def claim(sessions: async_sessionmaker[AsyncSession], job_id: UUID) -> UUI
         if job.attempts >= MAX_ATTEMPTS:
             job.status, job.error = "failed", "Attempt limit exceeded after interrupted execution"
             job.lease_until, job.lease_token = None, None
+            job.payload = ""
             return None
         job.status, job.lease_token = "running", token
         job.lease_until = now + timedelta(seconds=LEASE_SECONDS)
@@ -104,6 +105,8 @@ async def execute(sessions: async_sessionmaker[AsyncSession], job_id: UUID) -> N
             )
             job.status = "queued" if retryable and job.attempts < MAX_ATTEMPTS else "failed"
             job.next_attempt_at = utcnow() + timedelta(seconds=2**job.attempts * 5)
+            if job.status == "failed":
+                job.payload = ""
             job.lease_until, job.lease_token = None, None
         logger.warning(
             "job_failed", job_id=str(job_id), retryable=retryable, error_type=type(exc).__name__
