@@ -18,6 +18,7 @@ from sales_intelligence.services.jobs import submit
 from sales_intelligence.services.recommendations import AIProvider, get_provider, recommend
 
 router = APIRouter()
+MAX_IMPORT_BYTES = 1_000_000
 Key = Annotated[
     str,
     Header(alias="Idempotency-Key", min_length=1, max_length=200, pattern=r"^[A-Za-z0-9._:-]+$"),
@@ -26,7 +27,7 @@ Key = Annotated[
 
 @router.post("/jobs/imports", response_model=JobRead, status_code=202, tags=["jobs"])
 async def import_job(data: ImportRequest, session: Session, idempotency_key: Key):
-    if len(data.csv_data.encode()) > 1_000_000:
+    if len(data.csv_data.encode("utf-8")) > MAX_IMPORT_BYTES:
         raise DomainError(413, "payload_too_large", "CSV exceeds 1 MB")
     return await submit(session, "import", data.resource, idempotency_key, data.csv_data)
 
