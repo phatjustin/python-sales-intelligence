@@ -58,6 +58,7 @@ async def job_download(job_id: UUID, session: Session):
         headers={
             "Content-Disposition": f'attachment; filename="{job.resource}-{job.id}.csv"',
             "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
         },
     )
 
