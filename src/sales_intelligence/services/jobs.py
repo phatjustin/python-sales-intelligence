@@ -4,6 +4,7 @@ from uuid import UUID, uuid4
 
 import structlog
 from billiard.exceptions import SoftTimeLimitExceeded
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.exc import DBAPIError, IntegrityError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -23,7 +24,23 @@ async def submit(
 ) -> Job:
     fingerprint = hashlib.sha256(f"{kind}\0{resource}\0{payload}".encode()).hexdigest()
     existing = await by_key(session, key)
-    if existing is None:
+    if existing is None and session.get_bind().dialect.name == "sqlite":
+        existing = await session.scalar(
+            sqlite_insert(Job)
+            .values(
+                kind=kind,
+                resource=resource,
+                idempotency_key=key,
+                fingerprint=fingerprint,
+                payload=payload,
+            )
+            .on_conflict_do_nothing(index_elements=[Job.idempotency_key])
+            .returning(Job)
+        )
+        if existing is None:
+            existing = await by_key(session, key)
+        assert existing is not None
+    elif existing is None:
         try:
             async with session.begin_nested():
                 existing = Job(
