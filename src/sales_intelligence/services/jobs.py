@@ -23,17 +23,18 @@ async def submit(
     session: AsyncSession, kind: str, resource: Resource, key: str, payload: str = ""
 ) -> Job:
     fingerprint = hashlib.sha256(f"{kind}\0{resource}\0{payload}".encode()).hexdigest()
+    values = {
+        "kind": kind,
+        "resource": resource,
+        "idempotency_key": key,
+        "fingerprint": fingerprint,
+        "payload": payload,
+    }
     existing = await by_key(session, key)
     if existing is None and session.get_bind().dialect.name == "sqlite":
         existing = await session.scalar(
             sqlite_insert(Job)
-            .values(
-                kind=kind,
-                resource=resource,
-                idempotency_key=key,
-                fingerprint=fingerprint,
-                payload=payload,
-            )
+            .values(**values)
             .on_conflict_do_nothing(index_elements=[Job.idempotency_key])
             .returning(Job)
         )
@@ -43,13 +44,7 @@ async def submit(
     elif existing is None:
         try:
             async with session.begin_nested():
-                existing = Job(
-                    kind=kind,
-                    resource=resource,
-                    idempotency_key=key,
-                    fingerprint=fingerprint,
-                    payload=payload,
-                )
+                existing = Job(**values)
                 session.add(existing)
                 await session.flush()
         except IntegrityError:
