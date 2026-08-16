@@ -116,7 +116,8 @@ async def execute(sessions: async_sessionmaker[AsyncSession], job_id: UUID) -> N
                 )
             )
             job.status = "queued" if retryable and job.attempts < MAX_ATTEMPTS else "failed"
-            job.next_attempt_at = utcnow() + timedelta(seconds=2**job.attempts * 5)
+            if job.status == "queued":
+                job.next_attempt_at = utcnow() + timedelta(seconds=2**job.attempts * 5)
             if job.status == "failed":
                 job.payload = ""
             job.lease_until, job.lease_token = None, None
