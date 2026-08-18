@@ -3,7 +3,7 @@ from typing import cast
 from uuid import UUID
 
 from celery.app.task import Task
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from sales_intelligence.config import get_settings
@@ -13,10 +13,14 @@ from sales_intelligence.services.jobs import execute
 from sales_intelligence.workers.celery_app import celery_app
 
 
-async def process(job_id: str) -> None:
+def worker_engine() -> AsyncEngine:
     # Celery prefork processes call asyncio.run repeatedly; never share pooled connections
     # across event loops or processes.
-    engine = create_async_engine(get_settings().database_url, poolclass=NullPool)
+    return create_async_engine(get_settings().database_url, poolclass=NullPool)
+
+
+async def process(job_id: str) -> None:
+    engine = worker_engine()
     try:
         await execute(async_sessionmaker(engine, expire_on_commit=False), UUID(job_id))
     finally:
@@ -29,7 +33,7 @@ def process_job(job_id: str) -> None:
 
 
 async def pending_ids() -> list[UUID]:
-    engine = create_async_engine(get_settings().database_url, poolclass=NullPool)
+    engine = worker_engine()
     try:
         async with async_sessionmaker(engine)() as session:
             return await dispatchable(session, utcnow())
