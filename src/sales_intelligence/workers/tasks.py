@@ -20,9 +20,10 @@ def worker_engine() -> AsyncEngine:
 
 
 async def process(job_id: str) -> None:
+    entity_id = UUID(job_id)
     engine = worker_engine()
     try:
-        await execute(async_sessionmaker(engine, expire_on_commit=False), UUID(job_id))
+        await execute(async_sessionmaker(engine, expire_on_commit=False), entity_id)
     finally:
         await engine.dispose()
 
