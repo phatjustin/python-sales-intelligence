@@ -80,6 +80,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 def create_app() -> FastAPI:
     migration_head = ScriptDirectory.from_config(Config("alembic.ini")).get_current_head()
+    if migration_head is None:
+        raise RuntimeError("No Alembic migration revisions are configured")
     app = FastAPI(
         responses={
             status: {"model": ErrorRead} for status in (401, 404, 409, 413, 422, 500, 502, 503)
