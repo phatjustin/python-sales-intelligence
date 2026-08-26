@@ -20,9 +20,11 @@ def run_migrations(connection: Connection) -> None:
 
 async def online() -> None:
     engine = create_async_engine(get_settings().database_url, poolclass=pool.NullPool)
-    async with engine.connect() as connection:
-        await connection.run_sync(run_migrations)
-    await engine.dispose()
+    try:
+        async with engine.connect() as connection:
+            await connection.run_sync(run_migrations)
+    finally:
+        await engine.dispose()
 
 
 if context.is_offline_mode():
