@@ -21,7 +21,9 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_secrets(self) -> Settings:
-        if self.environment == "production" and not self.api_key:
+        if self.environment == "production" and (
+            self.api_key is None or not self.api_key.get_secret_value().strip()
+        ):
             raise ValueError("API_KEY is required in production")
         if self.ai_provider == "openai" and not self.openai_api_key:
             raise ValueError("OPENAI_API_KEY is required for the openai provider")
