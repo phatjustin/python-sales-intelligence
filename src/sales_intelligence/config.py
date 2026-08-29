@@ -25,7 +25,9 @@ class Settings(BaseSettings):
             self.api_key is None or not self.api_key.get_secret_value().strip()
         ):
             raise ValueError("API_KEY is required in production")
-        if self.ai_provider == "openai" and not self.openai_api_key:
+        if self.ai_provider == "openai" and (
+            self.openai_api_key is None or not self.openai_api_key.get_secret_value().strip()
+        ):
             raise ValueError("OPENAI_API_KEY is required for the openai provider")
         return self
 
