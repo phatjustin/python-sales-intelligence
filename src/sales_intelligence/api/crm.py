@@ -33,8 +33,10 @@ Offset = Annotated[int, Query(ge=0)]
 
 
 @router.get("/accounts", response_model=Page[AccountRead], tags=["accounts"])
-async def list_accounts(session: Session, limit: Limit = 50, offset: Offset = 0):
-    items, total = await CRMService(session, Account).repo.page(limit, offset)
+async def list_accounts(
+    session: Session, limit: Limit = 50, offset: Offset = 0, industry: str | None = None
+):
+    items, total = await CRMService(session, Account).repo.page(limit, offset, industry=industry)
     return dict(items=items, total=total, limit=limit, offset=offset)
 
 
