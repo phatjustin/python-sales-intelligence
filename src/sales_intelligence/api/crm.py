@@ -63,10 +63,14 @@ async def delete_account(entity_id: UUID, session: Session):
 
 @router.get("/contacts", response_model=Page[ContactRead], tags=["contacts"])
 async def list_contacts(
-    session: Session, limit: Limit = 50, offset: Offset = 0, account_id: UUID | None = None
+    session: Session,
+    limit: Limit = 50,
+    offset: Offset = 0,
+    account_id: UUID | None = None,
+    email: str | None = None,
 ):
     items, total = await CRMService(session, Contact).repo.page(
-        limit, offset, account_id=account_id
+        limit, offset, account_id=account_id, email=email.lower() if email is not None else None
     )
     return dict(items=items, total=total, limit=limit, offset=offset)
 
