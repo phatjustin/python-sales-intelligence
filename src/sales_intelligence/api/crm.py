@@ -5,7 +5,14 @@ from uuid import UUID
 from fastapi import APIRouter, Query, Response
 
 from sales_intelligence.api.dependencies import Session
-from sales_intelligence.models.entities import Account, Activity, Contact, Opportunity, Stage
+from sales_intelligence.models.entities import (
+    Account,
+    Activity,
+    ActivityKind,
+    Contact,
+    Opportunity,
+    Stage,
+)
 from sales_intelligence.schemas.domain import (
     AccountCreate,
     AccountPatch,
@@ -138,11 +145,15 @@ async def delete_opportunity(entity_id: UUID, session: Session):
     "/opportunities/{entity_id}/activities", response_model=Page[ActivityRead], tags=["activities"]
 )
 async def opportunity_history(
-    entity_id: UUID, session: Session, limit: Limit = 50, offset: Offset = 0
+    entity_id: UUID,
+    session: Session,
+    limit: Limit = 50,
+    offset: Offset = 0,
+    kind: ActivityKind | None = None,
 ):
     await CRMService(session, Opportunity).require(entity_id)
     items, total = await CRMService(session, Activity).repo.page(
-        limit, offset, opportunity_id=entity_id
+        limit, offset, opportunity_id=entity_id, kind=kind
     )
     return dict(items=items, total=total, limit=limit, offset=offset)
 
