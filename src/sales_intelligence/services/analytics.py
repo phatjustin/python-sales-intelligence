@@ -15,14 +15,15 @@ from sales_intelligence.schemas.domain import (
 from sales_intelligence.services.crm import CRMService
 
 
-async def pipeline(session: AsyncSession) -> PipelineRead:
-    rows = (
-        await session.execute(
-            select(Opportunity.stage, func.count(), func.sum(Opportunity.value))
-            .group_by(Opportunity.stage)
-            .order_by(Opportunity.stage)
-        )
-    ).all()
+async def pipeline(session: AsyncSession, owner: str | None = None) -> PipelineRead:
+    statement = (
+        select(Opportunity.stage, func.count(), func.sum(Opportunity.value))
+        .group_by(Opportunity.stage)
+        .order_by(Opportunity.stage)
+    )
+    if owner is not None:
+        statement = statement.where(Opportunity.owner == owner)
+    rows = (await session.execute(statement)).all()
     stages = [PipelineStage(stage=stage, count=count, value=value) for stage, count, value in rows]
     return PipelineRead(
         stages=stages,

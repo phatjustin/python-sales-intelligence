@@ -164,8 +164,8 @@ async def ingest_activities(data: IngestRequest, session: Session):
 
 
 @router.get("/analytics/pipeline", response_model=PipelineRead, tags=["analytics"])
-async def pipeline(session: Session):
-    return await analytics.pipeline(session)
+async def pipeline(session: Session, owner: str | None = None):
+    return await analytics.pipeline(session, owner)
 
 
 @router.get("/analytics/engagement", response_model=list[EngagementPoint], tags=["analytics"])
