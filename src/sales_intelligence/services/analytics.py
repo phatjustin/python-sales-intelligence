@@ -33,7 +33,9 @@ async def pipeline(session: AsyncSession, owner: str | None = None) -> PipelineR
     )
 
 
-async def engagement(session: AsyncSession, start: date, end: date) -> list[EngagementPoint]:
+async def engagement(
+    session: AsyncSession, start: date, end: date, opportunity_id: UUID | None = None
+) -> list[EngagementPoint]:
     start_at = datetime.combine(start, time.min, UTC)
     end_at = datetime.combine(end, time.max, UTC)
     # PostgreSQL's UTC session timezone is set by deployment; date aggregation is explicit.
@@ -41,14 +43,16 @@ async def engagement(session: AsyncSession, start: date, end: date) -> list[Enga
         day = cast(func.timezone("UTC", Activity.occurred_at), Date)
     else:
         day = func.date(Activity.occurred_at)
-    rows = (
-        await session.execute(
-            select(day, Activity.kind, func.count())
-            .where(Activity.occurred_at.between(start_at, end_at))
-            .group_by(day, Activity.kind)
-            .order_by(day, Activity.kind)
-        )
-    ).all()
+    statement = (
+        select(day, Activity.kind, func.count())
+        .where(Activity.occurred_at.between(start_at, end_at))
+        .group_by(day, Activity.kind)
+        .order_by(day, Activity.kind)
+    )
+    if opportunity_id is not None:
+        await CRMService(session, Opportunity).require(opportunity_id)
+        statement = statement.where(Activity.opportunity_id == opportunity_id)
+    rows = (await session.execute(statement)).all()
     return [EngagementPoint(day=d, kind=kind, count=count) for d, kind, count in rows]
 
 

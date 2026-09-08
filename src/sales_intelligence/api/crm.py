@@ -169,10 +169,10 @@ async def pipeline(session: Session, owner: str | None = None):
 
 
 @router.get("/analytics/engagement", response_model=list[EngagementPoint], tags=["analytics"])
-async def engagement(session: Session, start: date, end: date):
+async def engagement(session: Session, start: date, end: date, opportunity_id: UUID | None = None):
     if end < start or (end - start).days > 366:
         raise DomainError(422, "invalid_range", "Use an ordered date range of at most 366 days")
-    return await analytics.engagement(session, start, end)
+    return await analytics.engagement(session, start, end, opportunity_id)
 
 
 @router.get(
