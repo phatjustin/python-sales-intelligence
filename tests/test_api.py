@@ -2,13 +2,13 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 
-async def create_records(client):
+async def create_records(client, slug="foundry", owner="avery@sales.example"):
     account = (
         await client.post(
             "/api/v1/accounts",
             json={
                 "name": "Synthetic Foundry",
-                "domain": "foundry.example",
+                "domain": f"{slug}.example",
                 "industry": "Software",
                 "employee_count": 240,
             },
@@ -21,7 +21,7 @@ async def create_records(client):
                 "account_id": account["id"],
                 "name": "Annual analytics",
                 "value": "12345.67",
-                "owner": "avery@sales.example",
+                "owner": owner,
             },
         )
     ).json()
@@ -144,3 +144,21 @@ async def test_health_and_openapi(client):
     response = await client.get("/openapi.json")
     assert "/api/v1/opportunities" in response.json()["paths"]
     assert "X-Request-ID" in response.headers
+
+
+async def test_activity_replay_accepts_equivalent_timezone_offsets(client):
+    _, opportunity = await create_records(client)
+    event = {
+        "opportunity_id": opportunity["id"],
+        "kind": "email",
+        "subject": "Time zone test",
+        "external_id": "tz:test",
+        "occurred_at": "2026-11-12T01:05:00+05:00",
+    }
+    path = "/api/v1/activities/ingest"
+    first = await client.post(path, json={"activities": [event]})
+    event["occurred_at"] = "2026-11-11T20:05:00Z"
+    second = await client.post(path, json={"activities": [event]})
+    assert first.status_code == second.status_code == 200
+    assert first.json() == second.json()
+    assert first.json()[0]["occurred_at"] == "2026-11-11T20:05:00Z"
