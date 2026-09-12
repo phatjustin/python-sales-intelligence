@@ -162,3 +162,13 @@ async def test_activity_replay_accepts_equivalent_timezone_offsets(client):
     assert first.status_code == second.status_code == 200
     assert first.json() == second.json()
     assert first.json()[0]["occurred_at"] == "2026-11-11T20:05:00Z"
+
+
+async def test_noop_patch_keeps_opportunity_history_and_timestamp_stable(client):
+    _, opportunity = await create_records(client)
+    path = f"/api/v1/opportunities/{opportunity['id']}"
+    result = await client.patch(path, json={"name": opportunity["name"]})
+    assert result.status_code == 200
+    assert result.json()["updated_at"] == opportunity["updated_at"]
+    history = await client.get(f"{path}/activities")
+    assert history.json()["total"] == 1
