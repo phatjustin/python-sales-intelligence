@@ -172,3 +172,16 @@ async def test_noop_patch_keeps_opportunity_history_and_timestamp_stable(client)
     assert result.json()["updated_at"] == opportunity["updated_at"]
     history = await client.get(f"{path}/activities")
     assert history.json()["total"] == 1
+
+
+async def test_industry_filter_scopes_account_totals_before_pagination(client):
+    account, _ = await create_records(client)
+    other, _ = await create_records(client, slug="service-desk")
+    updated = await client.patch(f"/api/v1/accounts/{other['id']}", json={"industry": "Services"})
+    assert updated.status_code == 200
+
+    params = {"industry": "Software", "limit": 1}
+    response = await client.get("/api/v1/accounts", params=params)
+    assert [item["id"] for item in response.json()["items"]] == [account["id"]]
+    page = await client.get("/api/v1/accounts", params={**params, "offset": 1})
+    assert page.json() == {"items": [], "total": 1, "limit": 1, "offset": 1}
