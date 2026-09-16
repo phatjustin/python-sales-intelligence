@@ -185,3 +185,23 @@ async def test_industry_filter_scopes_account_totals_before_pagination(client):
     assert [item["id"] for item in response.json()["items"]] == [account["id"]]
     page = await client.get("/api/v1/accounts", params={**params, "offset": 1})
     assert page.json() == {"items": [], "total": 1, "limit": 1, "offset": 1}
+
+
+async def test_contact_email_filter_combines_with_account(client):
+    account, _ = await create_records(client)
+    other, _ = await create_records(client, slug="other")
+    contact = await client.post(
+        "/api/v1/contacts",
+        json={
+            "account_id": account["id"],
+            "name": "Avery",
+            "email": "a@foundry.example",
+            "title": "VP",
+        },
+    )
+    assert contact.status_code == 201
+    params = {"email": "A@FOUNDRY.EXAMPLE"}
+    filtered = await client.get("/api/v1/contacts", params=params)
+    assert [item["id"] for item in filtered.json()["items"]] == [contact.json()["id"]]
+    excluded = await client.get("/api/v1/contacts", params={**params, "account_id": other["id"]})
+    assert excluded.json()["total"] == 0
