@@ -205,3 +205,14 @@ async def test_contact_email_filter_combines_with_account(client):
     assert [item["id"] for item in filtered.json()["items"]] == [contact.json()["id"]]
     excluded = await client.get("/api/v1/contacts", params={**params, "account_id": other["id"]})
     assert excluded.json()["total"] == 0
+
+
+async def test_opportunity_history_filter_and_unknown_kind(client):
+    _, opportunity = await create_records(client)
+    path = f"/api/v1/opportunities/{opportunity['id']}/activities"
+    crm_events = await client.get(path, params={"kind": "crm_event"})
+    assert crm_events.json()["total"] == 1
+    meetings = await client.get(path, params={"kind": "meeting"})
+    assert meetings.json()["total"] == 0
+    invalid = await client.get(path, params={"kind": "unknown"})
+    assert invalid.status_code == 422
