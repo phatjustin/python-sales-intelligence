@@ -216,3 +216,16 @@ async def test_opportunity_history_filter_and_unknown_kind(client):
     assert meetings.json()["total"] == 0
     invalid = await client.get(path, params={"kind": "unknown"})
     assert invalid.status_code == 422
+
+
+async def test_owner_pipeline_excludes_other_sellers_and_closed_value(client):
+    _, opportunity = await create_records(client, owner="Avery")
+    await create_records(client, slug="other-seller", owner="Jordan")
+    result = await client.patch(f"/api/v1/opportunities/{opportunity['id']}", json={"stage": "won"})
+    assert result.status_code == 200
+    pipeline = await client.get("/api/v1/analytics/pipeline", params={"owner": "Avery"})
+    assert pipeline.json() == {
+        "currency": "USD",
+        "open_value": "0.00",
+        "stages": [{"stage": "won", "count": 1, "value": "12345.67"}],
+    }
