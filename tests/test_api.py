@@ -229,3 +229,16 @@ async def test_owner_pipeline_excludes_other_sellers_and_closed_value(client):
         "open_value": "0.00",
         "stages": [{"stage": "won", "count": 1, "value": "12345.67"}],
     }
+
+
+async def test_engagement_filter_selects_only_one_opportunity(client):
+    _, opportunity = await create_records(client)
+    await create_records(client, slug="other-engagement")
+    day = opportunity["created_at"].split("T")[0]
+    params = {"start": day, "end": day, "opportunity_id": opportunity["id"]}
+    response = await client.get("/api/v1/analytics/engagement", params=params)
+    assert response.json() == [{"day": day, "kind": "crm_event", "count": 1}]
+    missing = await client.get(
+        "/api/v1/analytics/engagement", params={**params, "opportunity_id": str(uuid4())}
+    )
+    assert missing.status_code == 404
