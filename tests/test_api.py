@@ -242,3 +242,17 @@ async def test_engagement_filter_selects_only_one_opportunity(client):
         "/api/v1/analytics/engagement", params={**params, "opportunity_id": str(uuid4())}
     )
     assert missing.status_code == 404
+
+
+async def test_activity_ingest_reserves_internal_audit_event_ids(client):
+    _, opportunity = await create_records(client)
+    event = {
+        "opportunity_id": opportunity["id"],
+        "kind": "crm_event",
+        "subject": "Reserved prefix",
+        "external_id": "internal:sample",
+        "occurred_at": "2026-11-11T20:05:00Z",
+    }
+    response = await client.post("/api/v1/activities/ingest", json={"activities": [event]})
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "reserved_source"
