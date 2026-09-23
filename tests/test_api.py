@@ -256,3 +256,13 @@ async def test_activity_ingest_reserves_internal_audit_event_ids(client):
     response = await client.post("/api/v1/activities/ingest", json={"activities": [event]})
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "reserved_source"
+
+
+async def test_expected_close_date_can_be_set_and_cleared(client):
+    _, opportunity = await create_records(client)
+    path = f"/api/v1/opportunities/{opportunity['id']}"
+    dated = await client.patch(path, json={"expected_close_date": "2027-01-08"})
+    assert dated.json()["expected_close_date"] == "2027-01-08"
+    cleared = await client.patch(path, json={"expected_close_date": None})
+    assert cleared.json()["expected_close_date"] is None
+    assert cleared.json()["name"] == opportunity["name"]
