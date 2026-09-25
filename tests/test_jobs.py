@@ -242,3 +242,12 @@ async def test_duplicate_import_fails_with_sanitized_error(sessions):
         assert job.status == "failed" and job.attempts == 1
         assert job.error == "Data conflicts with existing records"
         assert await session.scalar(select(func.count()).select_from(Account)) == 1
+
+
+async def test_rolled_back_job_submission_is_not_visible(sessions):
+    async with sessions() as session:
+        job = await submit(session, "export", "accounts", "rolled-back")
+        job_id = job.id
+        await session.rollback()
+    async with sessions() as session:
+        assert await session.get(Job, job_id) is None
