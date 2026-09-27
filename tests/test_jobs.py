@@ -251,3 +251,15 @@ async def test_rolled_back_job_submission_is_not_visible(sessions):
         await session.rollback()
     async with sessions() as session:
         assert await session.get(Job, job_id) is None
+
+
+async def test_terminal_import_failure_discards_uploaded_csv(sessions):
+    job_id = await new_job(
+        sessions, payload="name,domain,industry,employee_count\nA,a.example,Bad,no"
+    )
+    await execute(sessions, job_id)
+    async with sessions() as session:
+        job = await session.get(Job, job_id)
+        assert job.status == "failed"
+        assert job.payload == ""
+        assert job.error == "Row 2: validation_error"
