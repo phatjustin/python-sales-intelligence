@@ -69,6 +69,7 @@ async def test_transient_retry_and_attempt_limit(sessions):
                 assert job.status == ("queued" if attempt < MAX_ATTEMPTS else "failed")
                 assert "SELECT" not in job.error
                 if job.status == "queued":
+                    assert job.payload == CSV
                     assert job.next_attempt_at > utcnow()
                     job.next_attempt_at = utcnow() - timedelta(seconds=1)
 
