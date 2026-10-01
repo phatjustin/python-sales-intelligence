@@ -43,6 +43,7 @@ async def test_import_and_duplicate_delivery(sessions):
         ),
         ("name,name\nA,B", "column"),
         ("unknown\nvalue", "column"),
+        ("name,domain,industry\nDemo,demo.example,Software\n", "column"),
         ("name,domain,industry,employee_count\n", "at least one"),
         ("name,domain,industry,employee_count\nA,a.example,Software,20,extra", "column count"),
     ],
