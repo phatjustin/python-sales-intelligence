@@ -265,3 +265,15 @@ async def test_terminal_import_failure_discards_uploaded_csv(sessions):
         assert job.status == "failed"
         assert job.payload == ""
         assert job.error == "Row 2: validation_error"
+
+
+async def test_import_accepts_a_utf8_bom_and_quoted_csv(sessions):
+    payload = (
+        '\ufeffname,domain,industry,employee_count\r\n"Demo, Inc.",demo.example,Software,20\r\n'
+    )
+    job_id = await new_job(sessions, payload=payload)
+    await execute(sessions, job_id)
+    async with sessions() as session:
+        account = await session.scalar(select(Account))
+        assert account is not None
+        assert account.name == "Demo, Inc."
