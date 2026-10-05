@@ -278,3 +278,16 @@ async def test_import_accepts_a_utf8_bom_and_quoted_csv(sessions):
         account = await session.scalar(select(Account))
         assert account is not None
         assert account.name == "Demo, Inc."
+
+
+async def test_import_size_limit_measures_encoded_bytes(client, monkeypatch):
+    from sales_intelligence.api import jobs
+
+    monkeypatch.setattr(jobs, "MAX_IMPORT_BYTES", 4)
+    response = await client.post(
+        "/api/v1/jobs/imports",
+        json={"resource": "accounts", "csv_data": "ééé"},
+        headers={"Idempotency-Key": "oversize"},
+    )
+    assert response.status_code == 413
+    assert response.json()["error"]["code"] == "payload_too_large"
