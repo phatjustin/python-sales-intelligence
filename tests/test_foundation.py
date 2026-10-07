@@ -31,9 +31,10 @@ async def test_database_constraints(sessions):
             await session.flush()
 
 
-def test_production_requires_key():
-    with pytest.raises(ValidationError):
-        Settings(environment="production", api_key=None)
+@pytest.mark.parametrize("key", [None, "", "   "])
+def test_production_requires_key(key):
+    with pytest.raises(ValidationError, match="API_KEY is required"):
+        Settings(environment="production", api_key=key)
 
 
 def test_openai_requires_key():
