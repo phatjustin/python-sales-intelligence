@@ -37,6 +37,7 @@ def test_production_requires_key(key):
         Settings(environment="production", api_key=key)
 
 
-def test_openai_requires_key():
-    with pytest.raises(ValidationError):
-        Settings(ai_provider="openai", openai_api_key=None)
+@pytest.mark.parametrize("key", [None, "", "   "])
+def test_openai_requires_key(key):
+    with pytest.raises(ValidationError, match="OPENAI_API_KEY is required"):
+        Settings(ai_provider="openai", openai_api_key=key)
