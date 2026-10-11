@@ -41,3 +41,7 @@ def test_production_requires_key(key):
 def test_openai_requires_key(key):
     with pytest.raises(ValidationError, match="OPENAI_API_KEY is required"):
         Settings(ai_provider="openai", openai_api_key=key)
+
+
+def test_log_levels_are_normalized():
+    assert Settings(log_level="  warning ").log_level == "WARNING"
