@@ -126,3 +126,30 @@ async def test_customer_engagement_survives_bounded_history(sessions):
         result = await recommend(session, oid, MockProvider(), now=now)
         assert result.history_count == 50
         assert "discovery" in result.action
+
+
+async def test_future_activity_is_absent_from_recommendation_context(sessions):
+    from datetime import timedelta
+
+    from sales_intelligence.models.entities import Activity
+    from sales_intelligence.seed import seed, seed_id
+    from sales_intelligence.services.recommendations import recommend
+
+    now = datetime(2026, 11, 15, tzinfo=UTC)
+    async with sessions() as session, session.begin():
+        await seed(session, count=1)
+        opportunity_id = seed_id("opportunities", 0)
+        session.add(
+            Activity(
+                opportunity_id=opportunity_id,
+                kind="meeting",
+                subject="Future meeting",
+                body="",
+                occurred_at=now + timedelta(days=1),
+                external_id="future-meeting",
+            )
+        )
+        await session.flush()
+        result = await recommend(session, opportunity_id, MockProvider(), now=now)
+    assert result.history_count == 4
+    assert "follow-up" in result.action
