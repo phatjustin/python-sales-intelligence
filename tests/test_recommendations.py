@@ -153,3 +153,15 @@ async def test_future_activity_is_absent_from_recommendation_context(sessions):
         result = await recommend(session, opportunity_id, MockProvider(), now=now)
     assert result.history_count == 4
     assert "follow-up" in result.action
+
+
+async def test_recommendation_credits_the_injected_provider(sessions, monkeypatch):
+    from sales_intelligence.config import get_settings
+    from sales_intelligence.seed import seed, seed_id
+    from sales_intelligence.services.recommendations import recommend
+
+    monkeypatch.setattr(get_settings(), "ai_provider", "openai")
+    async with sessions() as session, session.begin():
+        await seed(session, count=1)
+        result = await recommend(session, seed_id("opportunities", 0), MockProvider())
+    assert result.provider == "mock"
