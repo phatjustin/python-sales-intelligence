@@ -61,3 +61,9 @@ async def test_cors_for_future_frontend(client):
     )
     assert response.status_code == 200
     assert response.headers["Access-Control-Allow-Origin"] == "http://localhost:3000"
+
+
+async def test_valid_request_id_is_echoed(client):
+    request_id = "a91214fe-628d-4668-97ed-9d61e3f1625a"
+    result = await client.get("/health", headers={"X-Request-ID": request_id})
+    assert result.headers["x-request-id"] == request_id
