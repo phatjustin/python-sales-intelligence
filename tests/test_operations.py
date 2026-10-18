@@ -67,3 +67,21 @@ async def test_valid_request_id_is_echoed(client):
     request_id = "a91214fe-628d-4668-97ed-9d61e3f1625a"
     result = await client.get("/health", headers={"X-Request-ID": request_id})
     assert result.headers["x-request-id"] == request_id
+
+
+async def test_disconnected_request_is_not_replayed():
+    from unittest.mock import AsyncMock
+
+    from sales_intelligence.api.app import BodyLimit
+
+    upstream = AsyncMock()
+    receive = AsyncMock(
+        side_effect=[
+            {"type": "http.request", "body": b"partial", "more_body": True},
+            {"type": "http.disconnect"},
+        ]
+    )
+    send = AsyncMock()
+    await BodyLimit(upstream)({"type": "http"}, receive, send)
+    upstream.assert_not_awaited()
+    send.assert_not_awaited()
