@@ -266,3 +266,12 @@ async def test_expected_close_date_can_be_set_and_cleared(client):
     cleared = await client.patch(path, json={"expected_close_date": None})
     assert cleared.json()["expected_close_date"] is None
     assert cleared.json()["name"] == opportunity["name"]
+
+
+async def test_engagement_range_counts_both_boundary_days(client):
+    base = "/api/v1/analytics/engagement"
+    allowed = await client.get(base, params={"start": "2024-01-01", "end": "2024-12-31"})
+    assert allowed.status_code == 200
+    oversized = await client.get(base, params={"start": "2024-01-01", "end": "2025-01-01"})
+    assert oversized.status_code == 422
+    assert oversized.json()["error"]["code"] == "invalid_range"
