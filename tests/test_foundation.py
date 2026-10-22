@@ -45,3 +45,8 @@ def test_openai_requires_key(key):
 
 def test_log_levels_are_normalized():
     assert Settings(log_level="  warning ").log_level == "WARNING"
+
+
+def test_unrecognized_log_level_fails_settings_validation():
+    with pytest.raises(ValidationError, match="LOG_LEVEL must be"):
+        Settings(log_level="INFORMATION")

@@ -1,3 +1,4 @@
+import logging
 from functools import lru_cache
 from typing import Literal
 
@@ -19,10 +20,13 @@ class Settings(BaseSettings):
     otel_exporter_otlp_endpoint: str | None = None
     log_level: str = "INFO"
 
-    @field_validator("log_level", mode="before")
+    @field_validator("log_level")
     @classmethod
-    def normalize_log_level(cls, value: object) -> object:
-        return value.strip().upper() if isinstance(value, str) else value
+    def normalize_log_level(cls, value: str) -> str:
+        level = value.strip().upper()
+        if level not in logging.getLevelNamesMapping():
+            raise ValueError("LOG_LEVEL must be a recognized Python logging level")
+        return level
 
     @model_validator(mode="after")
     def validate_secrets(self) -> Settings:
