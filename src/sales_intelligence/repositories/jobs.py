@@ -22,7 +22,8 @@ async def dispatchable(session: AsyncSession, now: datetime, limit: int = 100) -
             .where(
                 or_(
                     (Job.status == "queued") & (Job.next_attempt_at <= now),
-                    (Job.status == "running") & (Job.lease_until <= now),
+                    (Job.status == "running")
+                    & or_(Job.lease_until.is_(None), Job.lease_until <= now),
                 )
             )
             .order_by(Job.next_attempt_at, Job.id)

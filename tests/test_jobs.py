@@ -303,3 +303,11 @@ async def test_import_rejects_nul_before_creating_a_job(client, sessions):
     assert result.json()["error"]["code"] == "invalid_csv"
     async with sessions() as session:
         assert await session.scalar(select(func.count()).select_from(Job)) == 0
+
+
+async def test_running_job_with_missing_lease_is_dispatched(sessions):
+    job_id = await new_job(sessions)
+    async with sessions() as session, session.begin():
+        job = await session.get(Job, job_id)
+        job.status = "running"
+        assert await dispatchable(session, utcnow()) == [job_id]
