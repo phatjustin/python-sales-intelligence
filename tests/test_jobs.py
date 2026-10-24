@@ -291,3 +291,15 @@ async def test_import_size_limit_measures_encoded_bytes(client, monkeypatch):
     )
     assert response.status_code == 413
     assert response.json()["error"]["code"] == "payload_too_large"
+
+
+async def test_import_rejects_nul_before_creating_a_job(client, sessions):
+    result = await client.post(
+        "/api/v1/jobs/imports",
+        json={"resource": "accounts", "csv_data": CSV + "\x00"},
+        headers={"Idempotency-Key": "nul-csv"},
+    )
+    assert result.status_code == 422
+    assert result.json()["error"]["code"] == "invalid_csv"
+    async with sessions() as session:
+        assert await session.scalar(select(func.count()).select_from(Job)) == 0

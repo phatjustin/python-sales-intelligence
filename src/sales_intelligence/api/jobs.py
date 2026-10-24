@@ -29,6 +29,8 @@ Key = Annotated[
 async def import_job(data: ImportRequest, session: Session, idempotency_key: Key):
     if len(data.csv_data.encode("utf-8")) > MAX_IMPORT_BYTES:
         raise DomainError(413, "payload_too_large", "CSV exceeds 1 MB")
+    if "\x00" in data.csv_data:
+        raise DomainError(422, "invalid_csv", "CSV must not contain NUL characters")
     return await submit(session, "import", data.resource, idempotency_key, data.csv_data)
 
 
