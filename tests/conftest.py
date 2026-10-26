@@ -1,8 +1,11 @@
 import os
 from collections.abc import AsyncIterator
 
-os.environ.setdefault("DATABASE_URL", "sqlite+aiosqlite:///:memory:")
-os.environ.setdefault("ENVIRONMENT", "test")
+os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///:memory:"
+os.environ["ENVIRONMENT"] = "test"
+os.environ["API_KEY"] = ""
+os.environ["AI_PROVIDER"] = "mock"
+os.environ["OTEL_EXPORTER_OTLP_ENDPOINT"] = ""
 
 import pytest  # noqa: E402
 from httpx import ASGITransport, AsyncClient  # noqa: E402
