@@ -137,3 +137,36 @@ async def test_redis_round_trip():
             assert await redis.get(key) == b"synthetic"
         finally:
             await redis.delete(key)
+
+
+async def test_concurrent_activity_ingest_returns_a_single_event(postgres_sessions):
+    from sales_intelligence.models.entities import Activity, ActivityKind
+    from sales_intelligence.schemas.domain import ActivityCreate
+    from sales_intelligence.seed import seed, seed_id
+    from sales_intelligence.services.crm import ingest
+
+    async with postgres_sessions() as session, session.begin():
+        await seed(session, count=1)
+    event = ActivityCreate(
+        opportunity_id=seed_id("opportunities", 0),
+        kind=ActivityKind.meeting,
+        subject="Replay from two clients",
+        occurred_at=utcnow(),
+        external_id="concurrent:meeting",
+    )
+
+    async def deliver():
+        async with postgres_sessions() as session, session.begin():
+            return (await ingest(session, event)).id
+
+    ids = await asyncio.gather(*(deliver() for _ in range(5)))
+    assert len(set(ids)) == 1
+    async with postgres_sessions() as session:
+        assert (
+            await session.scalar(
+                select(func.count())
+                .select_from(Activity)
+                .where(Activity.external_id == event.external_id)
+            )
+            == 1
+        )
