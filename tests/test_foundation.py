@@ -50,3 +50,18 @@ def test_log_levels_are_normalized():
 def test_unrecognized_log_level_fails_settings_validation():
     with pytest.raises(ValidationError, match="LOG_LEVEL must be"):
         Settings(log_level="INFORMATION")
+
+
+async def test_seed_preserves_user_edits(sessions):
+    from sales_intelligence.seed import seed_id
+
+    async with sessions() as session, session.begin():
+        await seed(session, count=1)
+        account = await session.get(Account, seed_id("accounts", 0))
+        assert account is not None
+        account.name = "Edited by seller"
+    async with sessions() as session, session.begin():
+        await seed(session, count=1)
+        account = await session.get(Account, seed_id("accounts", 0))
+        assert account is not None
+        assert account.name == "Edited by seller"
