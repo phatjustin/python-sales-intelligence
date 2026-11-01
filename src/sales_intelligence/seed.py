@@ -20,7 +20,9 @@ async def seed(session: AsyncSession, count: int = 120) -> None:
     first_names = ["Avery", "Jordan", "Morgan", "Riley", "Cameron", "Taylor"]
     products = ["Revenue Insights", "Workflow Automation", "Enterprise Analytics"]
     for i in range(count):
-        account_id, opportunity_id = seed_id("accounts", i), seed_id("opportunities", i)
+        account_id = seed_id("accounts", i)
+        contact_id = seed_id("contacts", i)
+        opportunity_id = seed_id("opportunities", i)
         if await session.get(Account, account_id) is None:
             session.add(
                 Account(
@@ -32,10 +34,10 @@ async def seed(session: AsyncSession, count: int = 120) -> None:
                 )
             )
         await session.flush()
-        if await session.get(Contact, seed_id("contacts", i)) is None:
+        if await session.get(Contact, contact_id) is None:
             session.add(
                 Contact(
-                    id=seed_id("contacts", i),
+                    id=contact_id,
                     account_id=account_id,
                     name=f"{first_names[i % 6]} Demo {i + 1:03}",
                     email=f"buyer@company-{i + 1:03}.example",
@@ -57,11 +59,12 @@ async def seed(session: AsyncSession, count: int = 120) -> None:
         await session.flush()
         for j in range(4):
             n = i * 4 + j
-            if await session.get(Activity, seed_id("activities", n)) is None:
+            activity_id = seed_id("activities", n)
+            if await session.get(Activity, activity_id) is None:
                 kind = ["email", "meeting", "crm_event"][j % 3]
                 session.add(
                     Activity(
-                        id=seed_id("activities", n),
+                        id=activity_id,
                         opportunity_id=opportunity_id,
                         kind=kind,
                         subject=[
