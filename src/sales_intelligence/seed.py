@@ -19,6 +19,10 @@ async def seed(session: AsyncSession, count: int = 120) -> None:
     industries = ["Manufacturing", "Logistics", "Software", "Energy", "Retail", "Healthcare"]
     first_names = ["Avery", "Jordan", "Morgan", "Riley", "Cameron", "Taylor"]
     products = ["Revenue Insights", "Workflow Automation", "Enterprise Analytics"]
+    stages = list(Stage)
+    titles = ["VP of Sales", "Head of Operations", "CFO"]
+    activity_kinds = ["email", "meeting", "crm_event"]
+    subjects = ["Discovery follow-up", "Product demo", "Budget confirmed", "Proposal review"]
     for i in range(count):
         account_id = seed_id("accounts", i)
         contact_id = seed_id("contacts", i)
@@ -27,9 +31,9 @@ async def seed(session: AsyncSession, count: int = 120) -> None:
             session.add(
                 Account(
                     id=account_id,
-                    name=f"{industries[i % 6]} Labs {i + 1:03}",
+                    name=f"{industries[i % len(industries)]} Labs {i + 1:03}",
                     domain=f"company-{i + 1:03}.example",
-                    industry=industries[i % 6],
+                    industry=industries[i % len(industries)],
                     employee_count=25 + (i * 137) % 5000,
                 )
             )
@@ -39,9 +43,9 @@ async def seed(session: AsyncSession, count: int = 120) -> None:
                 Contact(
                     id=contact_id,
                     account_id=account_id,
-                    name=f"{first_names[i % 6]} Demo {i + 1:03}",
+                    name=f"{first_names[i % len(first_names)]} Demo {i + 1:03}",
                     email=f"buyer@company-{i + 1:03}.example",
-                    title=["VP of Sales", "Head of Operations", "CFO"][i % 3],
+                    title=titles[i % len(titles)],
                 )
             )
         if await session.get(Opportunity, opportunity_id) is None:
@@ -49,8 +53,8 @@ async def seed(session: AsyncSession, count: int = 120) -> None:
                 Opportunity(
                     id=opportunity_id,
                     account_id=account_id,
-                    name=f"{products[i % 3]} — Team {i + 1:03}",
-                    stage=list(Stage)[i % 6].value,
+                    name=f"{products[i % len(products)]} — Team {i + 1:03}",
+                    stage=stages[i % len(stages)].value,
                     value=Decimal(5000 + (i * 7919) % 245000),
                     owner=f"seller-{i % 8 + 1}@sales.example",
                     expected_close_date=date(2027, 1, 1) + timedelta(days=i % 90),
@@ -61,18 +65,12 @@ async def seed(session: AsyncSession, count: int = 120) -> None:
             n = i * 4 + j
             activity_id = seed_id("activities", n)
             if await session.get(Activity, activity_id) is None:
-                kind = ["email", "meeting", "crm_event"][j % 3]
                 session.add(
                     Activity(
                         id=activity_id,
                         opportunity_id=opportunity_id,
-                        kind=kind,
-                        subject=[
-                            "Discovery follow-up",
-                            "Product demo",
-                            "Budget confirmed",
-                            "Proposal review",
-                        ][j],
+                        kind=activity_kinds[j % len(activity_kinds)],
+                        subject=subjects[j],
                         body="Synthetic buyer discussed timeline, budget and next steps.",
                         occurred_at=datetime(2026, 11, 1, 12, tzinfo=UTC)
                         - timedelta(days=i % 30 - j),
