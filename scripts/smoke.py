@@ -25,7 +25,8 @@ def wait_for_job(client: httpx.Client, job_id: str) -> dict[str, object]:
 
 def main() -> None:
     headers = {"X-API-Key": os.environ["API_KEY"]} if os.getenv("API_KEY") else {}
-    with httpx.Client(base_url="http://localhost:8000", timeout=25, headers=headers) as client:
+    base_url = os.getenv("SMOKE_BASE_URL", "http://localhost:8000")
+    with httpx.Client(base_url=base_url, timeout=25, headers=headers) as client:
         assert client.get("/health").status_code == 200
         assert client.get("/ready").status_code == 200
         assert client.get("/docs").status_code == 200
