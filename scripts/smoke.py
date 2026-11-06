@@ -30,9 +30,12 @@ def main() -> None:
         assert client.get("/health").status_code == 200
         assert client.get("/ready").status_code == 200
         assert client.get("/docs").status_code == 200
-        accounts = client.get("/api/v1/accounts").json()
-        assert accounts["total"] >= 120
-        opportunities = client.get("/api/v1/opportunities").json()
+        accounts = client.get("/api/v1/accounts")
+        accounts.raise_for_status()
+        assert accounts.json()["total"] >= 120
+        opportunity_page = client.get("/api/v1/opportunities")
+        opportunity_page.raise_for_status()
+        opportunities = opportunity_page.json()
         assert opportunities["total"] >= 120
         oid = opportunities["items"][0]["id"]
         recommendation = client.post(f"/api/v1/opportunities/{oid}/recommendations")
