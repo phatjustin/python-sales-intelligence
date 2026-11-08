@@ -16,11 +16,11 @@ def wait_for_job(client: httpx.Client, job_id: str) -> dict[str, object]:
         response.raise_for_status()
         job = response.json()
         if job["status"] == "failed":
-            raise RuntimeError(f"Background job failed: {job['error']}")
+            raise RuntimeError(f"Background job {job_id} failed: {job['error']}")
         if job["status"] == "succeeded":
             return job
         time.sleep(1)
-    raise TimeoutError("Celery job did not complete within 90 seconds")
+    raise TimeoutError(f"Celery job {job_id} did not complete within 90 seconds")
 
 
 def main() -> None:
