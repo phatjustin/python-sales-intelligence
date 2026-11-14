@@ -51,7 +51,9 @@ jobs:
           uv run python scripts/smoke.py
       - name: Compose diagnostics
         if: failure()
-        run: docker compose logs --no-color --tail=100
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color --tail=100
       - name: Stop Compose
         if: always()
         run: docker compose down
