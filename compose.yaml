@@ -1,7 +1,7 @@
 x-backend: &backend
   build: .
   image: sales-intelligence:local
-  environment: &environment
+  environment:
     ENVIRONMENT: ${ENVIRONMENT:-development}
     DATABASE_URL: postgresql+asyncpg://sales:${POSTGRES_PASSWORD:-sales}@postgres:5432/sales
     REDIS_URL: redis://redis:6379/0
