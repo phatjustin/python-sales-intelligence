@@ -275,3 +275,21 @@ async def test_engagement_range_counts_both_boundary_days(client):
     oversized = await client.get(base, params={"start": "2024-01-01", "end": "2025-01-01"})
     assert oversized.status_code == 422
     assert oversized.json()["error"]["code"] == "invalid_range"
+
+
+async def test_activity_summary_counts_each_kind_and_latest_timestamp(client):
+    _, opportunity = await create_records(client)
+    last = "2099-01-01T00:00:00Z"
+    event = {
+        "opportunity_id": opportunity["id"],
+        "kind": "email",
+        "subject": "Summary check",
+        "external_id": "summary-last",
+        "occurred_at": last,
+    }
+    assert (
+        await client.post("/api/v1/activities/ingest", json={"activities": [event]})
+    ).status_code == 200
+    response = await client.get(f"/api/v1/analytics/opportunities/{opportunity['id']}/activity")
+    assert response.json()["by_kind"] == {"crm_event": 1, "email": 1}
+    assert response.json()["last_activity_at"] == last
