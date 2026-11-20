@@ -85,3 +85,17 @@ async def test_disconnected_request_is_not_replayed():
     await BodyLimit(upstream)({"type": "http"}, receive, send)
     upstream.assert_not_awaited()
     send.assert_not_awaited()
+
+
+async def test_authenticated_route_describes_its_header_in_openapi(client):
+    response = await client.get("/openapi.json")
+    schema = response.json()
+    requirements = schema["paths"]["/api/v1/accounts"]["get"]["security"]
+    assert requirements
+    scheme = next(iter(requirements[0]))
+    assert schema["components"]["securitySchemes"][scheme] == {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+    }
+    assert "security" not in schema["paths"]["/health"]["get"]
