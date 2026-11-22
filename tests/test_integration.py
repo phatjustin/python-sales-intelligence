@@ -33,21 +33,21 @@ async def postgres_sessions() -> AsyncIterator[async_sessionmaker[AsyncSession]]
     parsed = make_url(url)
     assert parsed.drivername == "postgresql+asyncpg"
     assert parsed.database and parsed.database.endswith("_test"), "Use a disposable *_test database"
-    migration_env = {**os.environ, "DATABASE_URL": url}
-    await asyncio.to_thread(
-        subprocess.run,
-        [sys.executable, "-m", "alembic", "upgrade", "head"],
-        env=migration_env,
-        check=True,
-        capture_output=True,
-    )
-    await asyncio.to_thread(
-        subprocess.run,
-        [sys.executable, "-m", "alembic", "check"],
-        env=migration_env,
-        check=True,
-        capture_output=True,
-    )
+    migration_env = {
+        key: os.environ[key] for key in ("PATH", "PYTHONPATH", "SYSTEMROOT") if key in os.environ
+    }
+    migration_env.update(DATABASE_URL=url, ENVIRONMENT="test", AI_PROVIDER="mock")
+    for args in (("upgrade", "head"), ("check",)):
+        result = await asyncio.to_thread(
+            subprocess.run,
+            [sys.executable, "-m", "alembic", *args],
+            env=migration_env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if result.returncode:
+            pytest.fail(f"Alembic {' '.join(args)} failed:\n{result.stderr}", pytrace=False)
     engine = create_async_engine(url, poolclass=NullPool)
     try:
         async with engine.begin() as connection:
