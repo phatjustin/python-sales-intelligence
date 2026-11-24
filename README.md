@@ -86,7 +86,9 @@ explicit null is allowed only for `expected_close_date`. Money is USD throughout
 | GET | `/analytics/opportunities/{id}/activity` | Counts and most recent activity |
 | GET | `/health`, `/ready` (no prefix) | Liveness and dependency readiness |
 
-Contacts accept `account_id` filtering; opportunities accept `account_id`, `stage`, and `owner`.
+Accounts support an exact `industry` filter. Contacts accept `account_id` and exact `email`
+filters. Email lookup is case-insensitive. Opportunities accept `account_id`, `stage`, and
+`owner`. List totals reflect filters before pagination.
 Stages: `prospecting`, `qualification`, `proposal`, `negotiation`, `won`, `lost`. Opportunity
 creation and updates add CRM history atomically. Delete contacts/opportunities before their
 account; deleting an opportunity removes its history.
