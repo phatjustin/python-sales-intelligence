@@ -74,7 +74,7 @@ explicit null is allowed only for `expected_close_date`. Money is USD throughout
 | --- | --- | --- |
 | GET, POST | `/accounts`, `/contacts`, `/opportunities` | Paginated list or create |
 | GET, PATCH, DELETE | `/accounts/{id}`, `/contacts/{id}`, `/opportunities/{id}` | Read, update, delete |
-| GET | `/opportunities/{id}/activities` | Paginated activity/audit history |
+| GET | `/opportunities/{id}/activities` | Paginated history, optionally filtered by `kind` |
 | POST | `/activities/ingest` | Atomic batch of emails, meetings, CRM events |
 | POST | `/opportunities/{id}/recommendations` | Next Best Action from bounded history |
 | POST | `/jobs/imports` | Accept CSV import; requires `Idempotency-Key` |
@@ -120,8 +120,9 @@ resource's create schema in Swagger. Required columns:
 | activities | `opportunity_id,kind,subject,occurred_at,external_id` (optional `body`) |
 
 Imports are insert-only; existing unique domains/emails fail. Activity replays use a globally
-unique `external_id` and compare content; prefix source IDs to avoid collisions. Use a UTC offset
-in `occurred_at`. The API accepts CSV as a JSON string, bounded to 1 MB and 10,000 rows. Exports
+unique `external_id` and compare content. Prefix source IDs to avoid collisions and reserve
+`internal:` for server-generated audit events. Send an explicit offset in `occurred_at`.
+Timestamps representing the same instant compare equal across offsets. The API accepts CSV as a JSON string, bounded to 1 MB and 10,000 rows. Exports
 are bounded to 10,000 rows/10 MB and add ID/timestamp columns. They are reporting downloads,
 not directly importable backups. Formula-like text is escaped for spreadsheet consumers.
 
