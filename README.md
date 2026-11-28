@@ -81,8 +81,8 @@ explicit null is allowed only for `expected_close_date`. Money is USD throughout
 | POST | `/jobs/exports` | Accept export; requires `Idempotency-Key` |
 | GET | `/jobs/{id}` | Queued/running/succeeded/failed status, attempts and result |
 | GET | `/jobs/{id}/download` | Download completed export as CSV |
-| GET | `/analytics/pipeline` | Counts and value by stage; open pipeline total |
-| GET | `/analytics/engagement?start=2026-10-01&end=2026-11-30` | UTC daily counts by kind |
+| GET | `/analytics/pipeline` | Counts and value by stage and open pipeline total, optionally scoped by `owner` |
+| GET | `/analytics/engagement?start=2026-10-01&end=2026-11-30` | Daily UTC counts by kind, optionally scoped by `opportunity_id` |
 | GET | `/analytics/opportunities/{id}/activity` | Counts and most recent activity |
 | GET | `/health`, `/ready` (no prefix) | Liveness and dependency readiness |
 
@@ -92,6 +92,10 @@ filters. Email lookup is case-insensitive. Opportunities accept `account_id`, `s
 Stages: `prospecting`, `qualification`, `proposal`, `negotiation`, `won`, `lost`. Opportunity
 creation and updates add CRM history atomically. Delete contacts/opportunities before their
 account; deleting an opportunity removes its history.
+
+Engagement includes both UTC dates in a range of up to 366 calendar days. The scoped report
+returns 404 when its opportunity does not exist. Pipeline open value excludes won and lost
+opportunities, which still appear in the stage breakdown.
 
 ```bash
 curl -X POST http://localhost:8000/api/v1/accounts \
