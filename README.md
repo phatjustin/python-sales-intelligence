@@ -126,8 +126,9 @@ resource's create schema in Swagger. Required columns:
 Imports are insert-only; existing unique domains/emails fail. Activity replays use a globally
 unique `external_id` and compare content. Prefix source IDs to avoid collisions and reserve
 `internal:` for server-generated audit events. Send an explicit offset in `occurred_at`.
-Timestamps representing the same instant compare equal across offsets. The API accepts CSV as a JSON string, bounded to 1 MB and 10,000 rows. Exports
-are bounded to 10,000 rows/10 MB and add ID/timestamp columns. They are reporting downloads,
+Timestamps representing the same instant compare equal across offsets. The API accepts CSV as a JSON string and allows a UTF-8 byte-order mark. Imports are limited to
+1,000,000 UTF-8 bytes and 10,000 rows. NUL characters and missing required headers are rejected.
+Exports are limited to 10,000 rows and 10,000,000 UTF-8 bytes and add ID/timestamp columns. They are reporting downloads,
 not directly importable backups. Formula-like text is escaped for spreadsheet consumers.
 
 Typical errors use `{"error":{"code":"not_found","message":"..."}}`; validation errors add
