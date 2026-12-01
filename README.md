@@ -111,7 +111,8 @@ Poll the returned job ID at `/api/v1/jobs/{id}`. Dispatch normally starts within
 Repeat the same key and exact content to recover the original job; changing content with that
 key returns 409. Jobs retry transient infrastructure failures up to four attempts with backoff.
 Permanent validation/conflict errors return a failed job with a sanitized error. CSV imports are
-atomic: a bad row rolls back the entire import.
+atomic: a bad row rolls back the entire import. Uploaded CSV text is retained while a retry is
+pending and cleared when the job succeeds or fails permanently.
 
 CSV resources: `accounts`, `contacts`, `opportunities`, `activities`. Column names match each
 resource's create schema in Swagger. Required columns:
