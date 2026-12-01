@@ -184,7 +184,9 @@ With the full stack and seed running, verify real Celery imports/exports:
 uv run python scripts/smoke.py
 ```
 
-If `API_KEY` is configured, export it in the shell before running the smoke script. CI runs lint,
+If `API_KEY` is configured, export it in the shell before running the smoke script. Set
+`SMOKE_BASE_URL` when the API is listening somewhere other than `http://localhost:8000`.
+A successful run deletes the synthetic account it imported. CI runs lint,
 format, Pyright, unit/API tests, PostgreSQL/Redis integration, Docker build, and Compose smoke.
 For schema changes, run `uv run alembic revision --autogenerate -m 'Describe change'`, inspect the
 migration, and apply `uv run alembic upgrade head`. Do not edit an already deployed migration.
