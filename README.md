@@ -135,7 +135,9 @@ not directly importable backups. Formula-like text is escaped for spreadsheet co
 Typical errors use `{"error":{"code":"not_found","message":"..."}}`; validation errors add
 field locations and types without echoing submitted data. 404 means missing resource, 409 means
 uniqueness/reference/idempotency conflict, 422 means invalid input, and 503 means a dependency
-is unavailable. Responses carry `X-Request-ID` for log correlation.
+is unavailable. Responses carry `X-Request-ID` for log correlation. Send a UUID in that header to correlate
+the request with an existing client trace or log entry. The API generates an ID if the header
+is missing or invalid.
 
 ## Configuration and AI
 
