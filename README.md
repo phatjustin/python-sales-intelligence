@@ -68,7 +68,8 @@ the environment. Python 3.14 is required by project metadata and the container i
 Application endpoints are under `/api/v1`. UUID IDs, UTC timestamps and decimal money strings
 are shared frontend contracts. Lists return `{items, total, limit, offset}` with `limit` 1–100
 and nonnegative `offset`. Inputs reject unknown fields. PATCH accepts supplied fields only;
-explicit null is allowed only for `expected_close_date`. Money is USD throughout.
+send `"expected_close_date": null` to clear an opportunity's close date. Other PATCH fields
+must have a value when supplied. Money is USD throughout.
 
 | Method | Path | Behavior |
 | --- | --- | --- |
@@ -90,7 +91,7 @@ Accounts support an exact `industry` filter. Contacts accept `account_id` and ex
 filters. Email lookup is case-insensitive. Opportunities accept `account_id`, `stage`, and
 `owner`. List totals reflect filters before pagination.
 Stages: `prospecting`, `qualification`, `proposal`, `negotiation`, `won`, `lost`. Opportunity
-creation and updates add CRM history atomically. Delete contacts/opportunities before their
+creation and updates that change a value add CRM history atomically. Delete contacts/opportunities before their
 account; deleting an opportunity removes its history.
 
 Engagement includes both UTC dates in a range of up to 366 calendar days. The scoped report
