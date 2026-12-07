@@ -151,7 +151,9 @@ To opt into OpenAI, set `AI_PROVIDER=openai`, `OPENAI_API_KEY`, and optionally `
 (default `gpt-4.1-mini`), then recreate the API container. This mode requires your own credentials
 and can incur charges. Only the configured mode makes AI requests; tests use mocked SDK calls.
 The SDK uses [structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs)
-with a Pydantic recommendation schema, a bounded history, a timeout and one retry. Recommendations
+with a Pydantic recommendation schema, a timeout and one retry. Context includes up to 50
+activities recorded at or before generation time, with at most 1,000 characters per body.
+The mock checks the full eligible email and meeting history when evaluating staleness. Recommendations
 remain advisory. OpenAI errors are surfaced explicitly. Never place real customer information or
 secrets in seed data, fixtures, source files, or committed environment files.
 
