@@ -157,7 +157,9 @@ The mock checks the full eligible email and meeting history when evaluating stal
 remain advisory. OpenAI errors are surfaced explicitly. Never place real customer information or
 secrets in seed data, fixtures, source files, or committed environment files.
 
-Structlog emits JSON request/job logs. Set `OTEL_EXPORTER_OTLP_ENDPOINT` to an OTLP HTTP collector
+Structlog emits JSON request/job logs. Set `LOG_LEVEL` to control their verbosity. Python
+logging level names such as `DEBUG`, `INFO`, and `WARNING` are accepted case-insensitively.
+Set `OTEL_EXPORTER_OTLP_ENDPOINT` to an OTLP HTTP collector
 base URL to enable FastAPI, SQLAlchemy, and Celery tracing. Leave it empty for no exporter;
 Compose does not require or include a collector.
 
