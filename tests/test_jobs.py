@@ -311,3 +311,16 @@ async def test_running_job_with_missing_lease_is_dispatched(sessions):
         job = await session.get(Job, job_id)
         job.status = "running"
         assert await dispatchable(session, utcnow()) == [job_id]
+
+
+async def test_export_idempotency_key_cannot_be_reused_for_an_import(client):
+    headers = {"Idempotency-Key": "one-operation"}
+    exported = await client.post(
+        "/api/v1/jobs/exports", json={"resource": "accounts"}, headers=headers
+    )
+    assert exported.status_code == 202
+    imported = await client.post(
+        "/api/v1/jobs/imports", json={"resource": "accounts", "csv_data": CSV}, headers=headers
+    )
+    assert imported.status_code == 409
+    assert imported.json()["error"]["code"] == "idempotency_conflict"
